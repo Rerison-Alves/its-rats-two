@@ -108,6 +108,8 @@ lily.rotateX(-Math.PI / 2);
 let X,
   FF,
   level,
+  groundAt = () => 0,
+  WALLS = [],
   shown = -1,
   logs,
   pulls,

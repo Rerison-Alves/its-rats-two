@@ -101,9 +101,10 @@ function tick() {
         p.cp = K.cp.slice();
       }
       if (myK >= 0 && !st.win && !st.pz) {
-        const cmd = { f: k.f, s: k.s, jq: k.j > seenJ };
-        move(p, me, cmd, dt / 2);
-        move(p, me, cmd, dt / 2);
+        const cmd = { f: k.f, s: k.s, up: k.up, h: k.h, jq: k.j > seenJ };
+        const go = () => (fly && window.RATOS_WEB ? flyStep(p, cmd, dt / 2) : move(p, me, cmd, dt / 2));
+        go();
+        go();
         input[me].h = k.h;
         input[1 - me].h = st.h;
         const keep = [o.x, o.y, o.z];

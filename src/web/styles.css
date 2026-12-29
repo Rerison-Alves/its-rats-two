@@ -230,3 +230,53 @@ details {
 .g:active {
   translate: -50% -96%;
 }
+#keys {
+  display: none;
+  position: fixed;
+  z-index: 3;
+  right: 12px;
+  bottom: 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid #e9b65a66;
+  background: #0d1d0ccc;
+  color: #fff3d6;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: right;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+#keys b {
+  display: block;
+  margin-bottom: 2px;
+  color: #ffd36b;
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+#keys kbd {
+  display: inline-block;
+  min-width: 14px;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid #e9b65a88;
+  border-radius: 4px;
+  background: #3b220d;
+  font: 700 10px ui-monospace, monospace;
+  color: #ffe9b0;
+  text-align: center;
+}
+#keys kbd.w {
+  min-width: 38px;
+  letter-spacing: 0.5px;
+}
+#keys kbd.m {
+  min-width: 44px;
+}
+body.play.web #keys {
+  display: block;
+}
+body.web .k,
+body.web #pad {
+  display: none;
+}

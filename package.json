@@ -3,6 +3,7 @@
   "version": "19.0.0",
   "private": true,
   "scripts": {
+    "start": "node tools/build-web.js && node tools/serve.js",
     "build": "node tools/build-web.js",
     "apk": "bash tools/build-apk.sh",
     "test": "node tools/build-web.js && node tests/lan-two-players.js"

@@ -10,6 +10,7 @@ function build(n) {
     top = l.s[l.s.length - 1][1],
     segs = [[20, 0], ...l.s, [30, top]];
   RIV = [];
+  WALLS = [];
   {
     let t = 0;
     for (const [w, h] of l.s) {
@@ -114,6 +115,7 @@ function build(n) {
         water,
       );
     if (prev && prev[1] >= 0 && h >= 0 && prev[1] != h) {
+      WALLS.push({ x: a, hi: Math.max(prev[1], h) });
       const up = h > prev[1],
         lo = Math.min(h, prev[1]),
         hi = Math.max(h, prev[1]),
@@ -148,6 +150,7 @@ function build(n) {
     }
     return top;
   };
+  groundAt = ground_;
   // grama em blocos, para não desenhar o que está fora da tela
   const d = new THREE.Object3D();
   for (let c = -16; c < end + 20; c += 16) {
@@ -542,19 +545,28 @@ let cid = null,
 const cv = ren.domElement;
 cv.style.touchAction = 'none';
 cv.onpointerdown = (e) => {
+  if (window.RATOS_WEB && document.body.classList.contains('play') && document.pointerLockElement !== cv) {
+    const q = cv.requestPointerLock && cv.requestPointerLock();
+    q && q.catch && q.catch(() => {});
+  }
   cid = e.pointerId;
   cx0 = e.clientX;
   cy0 = e.clientY;
   cv.setPointerCapture(cid);
 };
 cv.onpointermove = (e) => {
-  if (e.pointerId != cid) return;
+  if (e.pointerId != cid || document.pointerLockElement) return;
   camYaw += (e.clientX - cx0) * 0.008;
   camPitch = Math.max(0.15, Math.min(1.1, camPitch + (e.clientY - cy0) * 0.005));
   cx0 = e.clientX;
   cy0 = e.clientY;
 };
 cv.onpointerup = cv.onpointercancel = () => (cid = null);
+document.addEventListener('mousemove', (e) => {
+  if (document.pointerLockElement !== cv) return;
+  camYaw += e.movementX * 0.006;
+  camPitch = Math.max(0.15, Math.min(1.1, camPitch + e.movementY * 0.004));
+});
 const look = new THREE.Vector3(),
   want = new THREE.Vector3(),
   tmp = new THREE.Vector3();

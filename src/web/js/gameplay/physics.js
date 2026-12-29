@@ -252,6 +252,18 @@ function rope(dt) {
     move1(b, a, 0.5);
   }
 }
+function flyStep(p, k, dt) {
+  const sp = 11 * dt,
+    up = (k.up ? 1 : 0) - (k.h || held.control ? 1 : 0);
+  p.x = Math.max(-14, Math.min(W + 18, p.x + (+k.f || 0) * sp));
+  p.z = Math.max(-14, Math.min(20, p.z + (+k.s || 0) * sp));
+  p.y = Math.max(-0.3, Math.min(18, p.y + up * sp * 0.7));
+  if (k.f || k.s) p.a = Math.atan2(-k.s, k.f);
+  p.vy = 0;
+  p.g = false;
+  p.dr = 0;
+  k.jq = false;
+}
 function step(dt) {
   if (done) return;
   if (win) {
@@ -274,18 +286,8 @@ function step(dt) {
       else if (Math.hypot(P[0].x - P[1].x, P[0].y - P[1].y, P[0].z - P[1].z) < 2) tie = 1;
     }
     k.aq = k.tq = k.cq = false;
-    if (fly && solo && i === (ch ?? 0)) {
-      const sp = 11 * dt,
-        up = (k.up || held.w ? 1 : 0) - (k.h || held.s ? 1 : 0);
-      p.x = Math.max(-14, Math.min(W + 18, p.x + (+k.f || 0) * sp));
-      p.z = Math.max(-14, Math.min(20, p.z + (+k.s || 0) * sp));
-      p.y = Math.max(-0.3, Math.min(18, p.y + up * sp * 0.7));
-      if (k.f || k.s) p.a = Math.atan2(-k.s, k.f);
-      p.vy = 0;
-      p.g = false;
-      p.dr = 0;
-      k.jq = false;
-    } else if (i !== remote) move(p, i, k, dt);
+    if (fly && (solo || window.RATOS_WEB) && i === (ch ?? 0)) flyStep(p, k, dt);
+    else if (i !== remote) move(p, i, k, dt);
   });
   {
     const q = remote >= 0 && P[remote],

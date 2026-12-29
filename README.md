@@ -4,9 +4,29 @@ Jogo cooperativo 3D para dois jogadores na mesma rede Wi-Fi (Three.js r128 + app
 
 ## Comandos
 - `npm install` (só para os testes)
+- `npm start` gera `dist/` e abre o jogo no navegador em `http://localhost:3000`
 - `npm run build` gera `dist/index.html`
 - `npm test` simula dois celulares conectando e jogando
 - `npm run apk` gera `dist/its-rats-two.apk` (ver requisitos em `tools/build-apk.sh`)
+
+## No navegador (sem APK)
+`npm start` sobe um servidor local em `http://localhost:3000` (`tools/serve.js`), que também emula a sala `/p?id=` do app: abra duas abas para jogar em dupla no mesmo computador. Fora do APK, os controles de toque dão lugar ao teclado, com um quadro pequeno no canto inferior direito listando as teclas:
+
+| Tecla | Ação |
+|---|---|
+| `W A S D` (ou `↑ ↓ ← →`) | Mover |
+| `Espaço` | Pular / subir voando |
+| `Ctrl` | Descer voando |
+| `E` | Pegar / Soltar |
+| `Q` | Jogar |
+| `R` | Prender/soltar corda |
+| `F` | Puxar (segurar) |
+| `V` | Voar (no-clip) |
+| `Z` | Recomeçar desafio |
+| `P` (ou `Esc`) | Pausa |
+| `C` | Centralizar câmera |
+
+No modo voar, `WASD` move na horizontal, `Espaço` sobe e `Ctrl` desce. O botão `🕊 Voar` no topo e a tecla `V` ativam o no-clip; no APK o botão aparece no treino sozinho, e no navegador fica disponível durante o jogo. Clique na tela para capturar o mouse e girar a câmera só movendo-o (`Esc` solta); sem captura, também dá para arrastar. No APK continuam valendo os botões na tela.
 
 ## Estrutura
 | Pasta | Conteúdo |

@@ -138,6 +138,7 @@ function frame(now) {
   }
   const p = lob ? at(3, 3, 0, tmp) : mice[v.me].position,
     x = v.P[v.me][0],
+    z = v.P[v.me][2],
     hh = Math.max(p.y, 0),
     k2 = 1 - Math.exp(-8 * dt);
   if (lob) {
@@ -149,15 +150,44 @@ function frame(now) {
     const tg = TH(x) + camYaw;
     yaw += Math.atan2(Math.sin(tg - yaw), Math.cos(tg - yaw)) * k2;
     const dist = 6.2,
-      c = Math.cos(camPitch) * dist;
-    cam.position.lerp(
-      want.set(
-        p.x - Math.cos(yaw) * c,
-        Math.max(hh + Math.sin(camPitch) * dist + 0.6, Math.max(ground(Math.max(0, x - 4)), 0) + 1.8),
-        p.z - Math.sin(yaw) * c,
-      ),
-      k2,
+      c = Math.cos(camPitch) * dist,
+      dy = Math.sin(camPitch) * dist + 0.6,
+      t = TH(x),
+      ca = Math.cos(yaw - t),
+      sa = Math.sin(yaw - t),
+      [za, zb] = zr(x);
+    let cx = x - ca * c,
+      cz = Math.max(za - 0.8, Math.min(zb + 0.8, z - sa * c));
+    // a câmera fica sempre do mesmo lado das paredes de degrau que o ratinho
+    for (const w of WALLS) {
+      const side = Math.sign(x - w.x);
+      if (side && (cx - w.x) * side < 0.9) cx = w.x + side * Math.min(0.9, Math.abs(x - w.x) + 0.1);
+    }
+    const cy = Math.max(
+      hh + dy,
+      groundAt(cx, cz) + 1.1,
+      Math.max(ground(Math.max(0, Math.min(W, x - 4))), 0) + 1.8,
     );
+    want.copy(at(cx, cz, cy));
+    cam.position.lerp(want, k2);
+    const ct = Math.cos(t),
+      st = Math.sin(t),
+      dx = cam.position.x - p.x,
+      dz = cam.position.z - p.z;
+    cam.position.y = Math.max(cam.position.y, groundAt(x + dx * ct + dz * st, z - dx * st + dz * ct) + 0.9);
+    for (const w of WALLS) {
+      const side = Math.sign(x - w.x);
+      if (!side) continue;
+      const wh = TH(w.x),
+        wn = Math.cos(wh),
+        wm = Math.sin(wh),
+        q = at(w.x, z, 0, tmp),
+        d = ((cam.position.x - q.x) * wn + (cam.position.z - q.z) * wm) * side;
+      if (d < 0.5) {
+        cam.position.x += wn * side * (0.5 - d);
+        cam.position.z += wm * side * (0.5 - d);
+      }
+    }
     look.lerp(want.set(p.x + Math.cos(yaw) * 1.5, hh + 0.7, p.z + Math.sin(yaw) * 1.5), k2);
   }
   cam.lookAt(look);

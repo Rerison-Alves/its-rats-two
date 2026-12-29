@@ -30,14 +30,16 @@ let room = null,
   camPitch = 0.45,
   yaw = 0;
 $('name').value = SAVE().name || '';
-const LOCAL = location.hostname == '127.0.0.1';
+const LOCAL = window.RATOS_LOCAL ?? location.hostname == '127.0.0.1',
+  WEB = !!window.RATOS_WEB;
+document.body.classList.toggle('web', WEB);
 const push = () =>
   room &&
   room.presence({
     host: LOCAL,
     t: t0,
     name: $('name').value.trim() || 'Ratinho',
-    open: !$('lobby').hidden && location.hostname == '127.0.0.1',
+    open: !$('lobby').hidden && LOCAL,
     ch,
     ready,
     lv,
@@ -90,11 +92,37 @@ pad.onpointerup = pad.onpointercancel = () => {
 };
 const held = {};
 onkeydown = onkeyup = (e) => {
-  if (e.repeat || e.target.tagName == 'INPUT') return;
-  const v = e.type == 'keydown';
-  if (v && 'weqr'.includes(e.key)) k[{ w: 'j', e: 'a', q: 't', r: 'c' }[e.key]]++;
-  held[e.key] = v;
-  stick(!!held.ArrowUp - !!held.ArrowDown, !!held.ArrowRight - !!held.ArrowLeft);
+  if (e.repeat || (e.target && e.target.tagName == 'INPUT')) return;
+  const v = e.type == 'keydown',
+    key = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'control'].includes(key)) e.preventDefault();
+  if (key == ' ') {
+    k.up = v ? 1 : 0;
+    if (v) k.j++;
+    $('j').classList.toggle('on', v);
+  }
+  if (v && key == 'e') k.a++;
+  if (v && key == 'q') k.t++;
+  if (v && key == 'r') k.c++;
+  if (key == 'f') {
+    k.h = v && !fly ? 1 : 0;
+    $('h').classList.toggle('on', v);
+  }
+  if (v && key == 'z' && (started || solo)) {
+    k.z++;
+    pause(0);
+  }
+  if (v && (key == 'p' || (key == 'escape' && !document.pointerLockElement)) && (started || solo)) pause(!k.p);
+  if (v && key == 'c') {
+    camYaw = 0;
+    camPitch = 0.45;
+  }
+  if (v && key == 'v' && WEB && (started || solo)) window.toggleFly && window.toggleFly();
+  held[key] = v;
+  const f = !!held.w - !!held.s + !!held.arrowup - !!held.arrowdown,
+    s = !!held.d - !!held.a + !!held.arrowright - !!held.arrowleft,
+    m = Math.max(1, Math.hypot(f, s));
+  stick(f / m, s / m);
 };
 $('reset').onclick = () => {
   k.z++;

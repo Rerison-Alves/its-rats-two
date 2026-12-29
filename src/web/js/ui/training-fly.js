@@ -20,8 +20,8 @@ const setFly = (v) => {
   $('j').querySelector('small').textContent = v ? 'Subir' : 'Pular';
   $('h').querySelector('small').textContent = v ? 'Descer' : 'Puxar';
 };
-flyB.onclick = () => setFly(fly ? 0 : 1);
+flyB.onclick = window.toggleFly = () => setFly(fly ? 0 : 1);
 setInterval(() => {
-  flyB.style.display = solo && $('menu').hidden && $('lobby').hidden ? '' : 'none';
-  if (fly && !solo) setFly(0);
+  flyB.style.display = (solo || window.RATOS_WEB) && $('menu').hidden && $('lobby').hidden ? '' : 'none';
+  if (fly && !solo && !window.RATOS_WEB) setFly(0);
 }, 300);

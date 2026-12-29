@@ -1,6 +1,10 @@
 (() => {
   const id = Math.random().toString(36).slice(2, 10),
-    me = {};
+    me = {},
+    LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname),
+    WEB = !/Android/i.test(navigator.userAgent || '') && !!location.port;
+  window.RATOS_LOCAL = LOCAL;
+  window.RATOS_WEB = WEB;
   let list = [];
   const room = {
     presence: (p) => {
@@ -49,13 +53,14 @@
           b.onclick = () => window.joinRoom(r.ip);
           box.append(b);
         }
-        if (!(d.rooms || []).length && location.hostname == '127.0.0.1')
-          box.textContent = '🔎 Procurando seu par no Wi-Fi…';
+        if (!(d.rooms || []).length && LOCAL)
+          box.textContent = WEB ? '🔎 Abra outra aba para jogar em dupla…' : '🔎 Procurando seu par no Wi-Fi…';
       }
       const h = document.getElementById('ip');
       if (h)
-        h.textContent =
-          location.hostname != '127.0.0.1'
+        h.textContent = WEB
+          ? 'Navegador · abra outra aba para jogar em dupla'
+          : !LOCAL
             ? 'Conectado à sala ' + location.hostname
             : d.ip
               ? 'Sua sala: ' + d.ip + ' '

@@ -9,6 +9,7 @@ Jogo cooperativo 3D, em terceira pessoa, para 2 jogadores no mesmo Wi-Fi, em cel
 | Comando | O que faz |
 |---|---|
 | `npm install` | instala o Three.js usado pelos testes |
+| `npm start` | gera `dist/` e serve o jogo no navegador em `http://localhost:3000` |
 | `npm run build` | junta HTML, CSS e módulos em `dist/index.html` |
 | `npm test` | simula dois celulares: conexão, início da partida e movimento |
 | `npm run apk` | gera e assina `dist/its-rats-two.apk` |
@@ -20,6 +21,7 @@ Jogo cooperativo 3D, em terceira pessoa, para 2 jogadores no mesmo Wi-Fi, em cel
 - **Three.js r128** (global `THREE`), sem addons. O pós-processamento é escrito à mão em `render/graphics.js`.
 - **Encadeamento de `build(n)`:** `world/scenery.js` monta a fase; `render/optimization.js` e depois `render/graphics.js` reatribuem `build` para agrupar instâncias, converter materiais e descartar o cenário anterior.
 - **App Android** (`android/`): WebView + servidor HTTP em Java na porta 8080, com descoberta por UDP na 8081 e varredura da rede como reserva.
+- **Modo navegador** (`tools/serve.js`): servidor Node em `127.0.0.1:3000` que emula `/p?id=` (duas abas jogam em dupla). Detectado por `RATOS_WEB` (porta definida e usuário não Android): esconde o pad/botões de toque, ativa WASD + Espaço/Ctrl/E/Q/R/F/V/Z/P/C e mostra `#keys` no canto inferior direito durante o jogo. `V` / `🕊 Voar` liga o no-clip (`flyStep`: WASD horizontal, Espaço sobe, Ctrl desce; permitido no navegador também fora do treino solo). Clique no canvas pede `requestPointerLock` e o `mousemove` com `movementX/Y` gira a câmera (`Esc` solta; drag continua como reserva).
 
 ## Coordenadas
 A física é "reta": `x` avança pela trilha, `z` é a lateral (normalmente 0 a 6, maior nas clareiras) e `y` é a altura. `ground(x)` dá o chão (-3 é rio). Só o desenho é curvo: `at(x, z, y)` converte para o mundo e também entorta os rios. Todo objeto de cenário deve passar por `at`/`place`.
