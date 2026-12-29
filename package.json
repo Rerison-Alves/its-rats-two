@@ -1,0 +1,16 @@
+{
+  "name": "its-rats-two",
+  "version": "19.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build-web.js",
+    "apk": "bash tools/build-apk.sh",
+    "test": "node tools/build-web.js && node tests/lan-two-players.js"
+  },
+  "devDependencies": {
+    "three": "0.128.0"
+  },
+  "dependencies": {
+    "prettier": "^3.10.3"
+  }
+}

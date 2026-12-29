@@ -1,0 +1,23 @@
+[
+  "core/constants.js",
+  "levels/levels.js",
+  "gameplay/physics.js",
+  "network/controls.js",
+  "network/sync.js",
+  "render/renderer.js",
+  "render/textures.js",
+  "characters/materials-and-meshes.js",
+  "characters/mouse.js",
+  "characters/animation.js",
+  "world/materials.js",
+  "world/path.js",
+  "world/trees.js",
+  "world/scenery.js",
+  "render/effects.js",
+  "audio/audio.js",
+  "render/game-loop.js",
+  "render/optimization.js",
+  "render/graphics.js",
+  "ui/training-fly.js",
+  "core/start.js"
+]
