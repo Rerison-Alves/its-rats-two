@@ -1,0 +1,94 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Comparação: GLBs originais × modelos vetorizados</title>
+<style>
+  body{margin:0;background:#1b2a17;color:#fff3d6;font:13px system-ui;display:flex;flex-direction:column;align-items:center}
+  h1{margin:8px 0 2px;font-size:16px;color:#ffd36b}
+  #views{display:grid;grid-template-columns:repeat(2,auto);gap:8px;padding:6px}
+  .box{background:#12200f;border:1px solid #e9b65a55;border-radius:10px;padding:5px;text-align:center}
+  canvas{display:block}
+  small{display:block;opacity:.8;margin-top:3px;font-size:11px}
+</style>
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<h1>Originais (Tripo GLB) × modelos vetorizados</h1>
+<small style="margin:-4px 0 2px;opacity:.75">Arraste com o mouse para girar todos os modelos · roda do mouse para aproximar</small>
+<div id="views"></div>
+<script type="module">
+const loader = new THREE.GLTFLoader();
+const W = 340, H = 440;
+const box = document.getElementById('views');
+const scenes = [];
+let yaw = 0, pitch = 0.28, dist = 2.1;
+function make(title, obj, info) {
+  const wrap = document.createElement('div'); wrap.className = 'box';
+  wrap.innerHTML = '<h2>' + title + '</h2>';
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  r.setSize(W, H); r.setPixelRatio(1); r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFSoftShadowMap; r.outputEncoding = THREE.sRGBEncoding;
+  wrap.append(r.domElement);
+  const cap = document.createElement('small'); cap.textContent = info; wrap.append(cap); box.append(wrap);
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x22361e);
+  const cam = new THREE.PerspectiveCamera(30, W/H, 0.01, 20);
+  sc.add(new THREE.HemisphereLight(0xfff0d0, 0x2c3a20, 1.05));
+  const sun = new THREE.DirectionalLight(0xfff4dc, 1.15); sun.position.set(2,3,2.5); sun.castShadow = true; sc.add(sun);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.2, 40), new THREE.MeshStandardMaterial({ color: 0x3a6b2c, roughness: 1 }));
+  floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; sc.add(floor);
+  obj.traverse(m => { if (m.isMesh) m.castShadow = true; });
+  sc.add(obj);
+  scenes.push({ sc, cam, r });
+  let drag = null;
+  r.domElement.style.cursor = 'grab';
+  r.domElement.onpointerdown = (e) => {
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    r.domElement.setPointerCapture(e.pointerId);
+    r.domElement.style.cursor = 'grabbing';
+    e.preventDefault();
+  };
+  r.domElement.onpointermove = (e) => {
+    if (!drag || e.pointerId != drag.id) return;
+    yaw += (e.clientX - drag.x) * 0.008;
+    pitch = Math.max(-0.25, Math.min(1.1, pitch + (e.clientY - drag.y) * 0.006));
+    drag.x = e.clientX; drag.y = e.clientY;
+  };
+  r.domElement.onpointerup = r.domElement.onpointercancel = () => {
+    drag = null;
+    r.domElement.style.cursor = 'grab';
+  };
+  r.domElement.onwheel = (e) => {
+    dist = Math.max(1.1, Math.min(5, dist + e.deltaY * 0.0015));
+    e.preventDefault();
+  };
+}
+// os arquivos vetorizados usam `import * as THREE from 'three'`; injetamos o THREE global
+async function loadVector(url, fnName) {
+  const code = (await (await fetch(url)).text())
+    .replace(/^\s*import\s+\*\s+as\s+THREE\s+from\s+['"]three['"];?/m, '')
+    .replace(/^export\s+/gm, '');
+  return new Function('THREE', code + '\nreturn ' + fnName + ';')(THREE)();
+}
+async function run() {
+  const [glbRato, glbRatinha, vecRato, vecRatinha] = await Promise.all([
+    new Promise(res => loader.load('rato.glb', g => res(g.scene))),
+    new Promise(res => loader.load('ratinha.glb', g => res(g.scene))),
+    loadVector('vector_rodents/rato_vector.js', 'createRato'),
+    loadVector('vector_rodents/ratinha_vector.js', 'createRatinha'),
+  ]);
+  const tris = (o) => { let n=0; o.traverse(m=>{if(m.isMesh) n += m.geometry.index ? m.geometry.index.count/3 : m.geometry.attributes.position.count/3;}); return n|0; };
+  make('rato · original (GLB)', glbRato, 'rato.glb · 9.992 tris · texturas Tripo');
+  make('rato · vetorizado', vecRato, 'rato_vector.js · ' + tris(vecRato) + ' tris · sem textura');
+  make('ratinha · original (GLB)', glbRatinha, 'ratinha.glb · 9.953 tris · texturas Tripo');
+  make('ratinha · vetorizado', vecRatinha, 'ratinha_vector.js · ' + tris(vecRatinha) + ' tris · sem textura');
+  (function render() {
+    requestAnimationFrame(render);
+    for (const s of scenes) {
+      s.cam.position.set(
+        Math.sin(yaw) * Math.cos(pitch) * dist,
+        0.48 + Math.sin(pitch) * dist,
+        Math.cos(yaw) * Math.cos(pitch) * dist,
+      );
+      s.cam.lookAt(0, 0.48, 0);
+      s.r.render(s.sc, s.cam);
+    }
+  })();
+}
+run().catch(e => document.body.append('ERRO: ' + e));
+</script></html>

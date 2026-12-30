@@ -23,7 +23,7 @@ const GX = (() => {
     Q = {
       Baixo: [512, 8, 150, 0, 1.5],
       Médio: [1024, 8, 350, 0, 2],
-      Alto: [1024, 10, 700, 0, 2],
+      Alto: [1024, 12, 700, 0, 2],
       Ultra: [2048, 16, 1200, 0, 2.25],
     };
   let cfg;
@@ -72,7 +72,7 @@ const GX = (() => {
     h_ = (x, y) => H[((y + N) % N) * N + ((x + N) % N)];
   for (let y = 0; y < N; y++)
     for (let x = 0; x < N; x++) {
-      const n = V((h_(x - 1, y) - h_(x + 1, y)) * 9, (h_(x, y - 1) - h_(x, y + 1)) * 9, 1).normalize(),
+      const n = V((h_(x - 1, y) - h_(x + 1, y)) * 5, (h_(x, y - 1) - h_(x, y + 1)) * 5, 1).normalize(),
         i = (y * N + x) * 4;
       px.set([n.x * 127 + 128, n.y * 127 + 128, n.z * 127 + 128, Math.min(255, h_(x, y) * 235)], i);
     }
@@ -92,13 +92,13 @@ const GX = (() => {
   };
   // escala, força do relevo, rugosidade, folha
   const KIND = {
-    ground: [0.35, 0.55, 0.92, 0],
+    ground: [0.35, 0.3, 0.92, 0],
     grass: [1.6, 0, 1, 0],
-    rock: [0.45, 1.1, 0.78, 0],
-    bark: [0.8, 1.2, 0.9, 0],
-    wood: [0.9, 0.6, 0.62, 0],
-    leaf: [1.6, 0.45, 0.7, 1],
-    other: [1, 0.3, 0.75, 0],
+    rock: [0.45, 0.55, 0.78, 0],
+    bark: [0.8, 0.6, 0.9, 0],
+    wood: [0.9, 0.35, 0.62, 0],
+    leaf: [1.6, 0.28, 0.7, 1],
+    other: [1, 0.2, 0.75, 0],
   };
   const cache = new Map(),
     made = new Set();
@@ -167,7 +167,7 @@ const GX = (() => {
             '#include <color_fragment>',
             `#include <color_fragment>
  big_=texture2D(uN,vW.xz*.047).a;fine_=texture2D(uN,(vW.xz+vW.y*.7)*uK.x*.6).a;
- diffuseColor.rgb*=mix(vec3(1.),vec3(.62)+vec3(.62,.78,.45)*big_*.85+fine_*.28-.1,uNoise);
+ diffuseColor.rgb*=mix(vec3(1.),vec3(.62)+vec3(.62,.78,.45)*big_*.85+fine_*.15-.1,uNoise);
  ${k == 'rock' || k == 'bark' ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.36,.08),uNoise*smoothstep(.45,.7,big_)*.7);' : ''}
  ${k == 'ground' ? 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.2,.1),uNoise*smoothstep(.62,.78,texture2D(uN,vW.xz*.11).a)*.6);' : ''}`,
           )
@@ -180,7 +180,7 @@ const GX = (() => {
             '#include <normal_fragment_maps>',
             `#include <normal_fragment_maps>
  if(uNm>0.){vec3 wn=inverseTransformDirection(normal,viewMatrix),b_=abs(wn);b_/=b_.x+b_.y+b_.z;vec2 p=texture2D(uN,vW.zy*uK.x).xy*2.-1.,q=texture2D(uN,vW.xz*uK.x).xy*2.-1.,r_=texture2D(uN,vW.xy*uK.x).xy*2.-1.;
- wn+=uK.y*uNm*(b_.x*vec3(0.,p.y,p.x)+b_.y*vec3(q.x,0.,q.y)+b_.z*vec3(r_.x,r_.y,0.));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`,
+ wn+=uK.y*uNm*.8*(b_.x*vec3(0.,p.y,p.x)+b_.y*vec3(q.x,0.,q.y)+b_.z*vec3(r_.x,r_.y,0.));normal=normalize((viewMatrix*vec4(wn,0.)).xyz);}`,
           )
           .replace(
             '#include <emissivemap_fragment>',
@@ -299,9 +299,9 @@ else{float d=smoothstep(.5,.0,length(c));gl_FragColor=k<1.5?vec4(1.,.95,.8,d*a*.
 vec3 vp(vec2 u){vec4 p=uIP*vec4(vec3(u,texture2D(tD,u).x)*2.-1.,1.);return p.xyz/p.w;}
 void main(){vec3 c=texture2D(tC,v).rgb;float d=texture2D(tD,v).x;
 {vec3 n1=texture2D(tC,v+uPx*vec2(-.7,-.7)).rgb,n2=texture2D(tC,v+uPx*vec2(.7,-.7)).rgb,n3=texture2D(tC,v+uPx*vec2(-.7,.7)).rgb,n4=texture2D(tC,v+uPx*.7).rgb;if(length(max(max(n1,n2),max(n3,n4))-min(min(n1,n2),min(n3,n4)))>.12)c=mix(c,(n1+n2+n3+n4)*.25,.65);}
-if(uAO>0.&&d<.99999){vec3 p=vp(v);float o=0.,n_=0.,R=clamp(60./-p.z,3.,28.);float a0=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))*6.28;
-for(int i=0;i<16;i++){if(i>=uTap)break;float a=a0+float(i)*2.4,r=R*(float(i)+1.)/float(uTap);vec3 q=vp(v+vec2(cos(a),sin(a))*r*uPx);float dz=q.z-p.z;o+=smoothstep(.05-p.z*.004,.28-p.z*.006,dz)*(1.-smoothstep(.5,1.4,dz));n_+=1.;}
-c*=1.-clamp(o/n_*1.5,0.,.65)*uAO;}
+if(uAO>0.&&d<.99999){vec3 p=vp(v);float o=0.,w=0.,R=clamp(38./-p.z,2.,14.),bias=.08+(-p.z)*.012,span=.55+(-p.z)*.02;
+for(int i=0;i<16;i++){if(i>=uTap)break;float fi=(float(i)+.5)/float(uTap),a=float(i)*2.39996323+.6,r=R*sqrt(fi),ww=1.-fi*.55;vec3 q=vp(v+vec2(cos(a),sin(a))*r*uPx);float dz=q.z-p.z;o+=ww*smoothstep(bias,bias+span,dz)*(1.-smoothstep(.8,2.2,dz));w+=ww;}
+c*=1.-clamp(o/max(w,1e-4)*1.15,0.,.32)*uAO;}
 if(uMist>0.&&d<.99999){vec3 p=vp(v),w=(uCW*vec4(p,1.)).xyz;float m=(1.-smoothstep(-.3,1.6,w.y-uMy))*smoothstep(7.,30.,-p.z)*(.75+.25*sin(w.x*.6+time*.3)*sin(w.z*.5-time*.2));c=mix(c,vec3(.72,.8,.72),m*.55*uMist);}
 if(uSunI>0.){vec2 st=(uSS-v)/24.,u=v;float acc=0.,wg=1.;for(int i=0;i<24;i++){u+=st;acc+=step(.99999,texture2D(tD,clamp(u,0.,1.)).x)*wg;wg*=.93;}c+=vec3(1.,.86,.55)*uSunI*(acc*.03+.035)*(1.-smoothstep(.2,1.5,distance(v,uSS)));}
 if(uG>0.){vec3 g=c*uE*1.04;g=mix(vec3(dot(g,vec3(.299,.587,.114))),g,uSat);g=(g-.5)*1.08+.5;g*=vec3(1.04,1.01,.95);g+=vec3(-.012,.008,.018)*(1.-g);g=mix(g,.8+.2*(1.-exp(-(g-.8)*5.)),step(.8,g));g*=1.-.45*smoothstep(.35,.95,distance(v,vec2(.5)));c=mix(c,g,uG);}

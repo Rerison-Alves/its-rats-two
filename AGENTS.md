@@ -37,6 +37,7 @@ Cada fase é uma sequência de letras em `levels/levels.js`: `T` tronco-ponte, `
 ## Gráficos
 - Painel ⚙ com 11 efeitos e presets Baixo, Médio (padrão), Alto e Ultra.
 - Árvores: `createTree(options)` em `world/trees.js` (`style`: `willow`, `bonsai`, `beam`), com três níveis de LOD e instanciamento.
+- Pós-processamento (`render/graphics.js`): AO usa espiral determinística (sem rotação aleatória por pixel, que gerava sal-e-pimenta nas sombras) com viés proporcional à distância e oclusão máxima de 0,32; os normal maps usam derivada 5 e `KIND[*][1]` reduzido para manter o relevo suave e cartoon.
 
 ## Armadilhas já encontradas
 - `mesh(pai, geo, mat, x, y, z, sx, sy=sx, sz=sx)`: um só número escala os três eixos.
