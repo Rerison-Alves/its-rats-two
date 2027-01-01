@@ -73,7 +73,6 @@ build = (n) => {
   for (const q of parts.values()) batch(q.l, q.g, q.m, q.kind == 'L0' || q.kind == 'L1', q.kind);
   for (const r of rocks.values()) batch(r.l, r.g, r.m, false, 'any');
 };
-let odd = 0;
 mice.forEach((m) => {
   let n = 0;
   m.traverse((o) => {
@@ -101,5 +100,7 @@ function OPT() {
                     : d < 55;
   }
   ren.shadowMap.autoUpdate = false;
-  ren.shadowMap.needsUpdate = (odd ^= 1) == 1;
+  // As animações dos personagens mudam a silhueta a cada frame; atualizar
+  // sombras alternadas fazia a sombra deles parecer atrasada e tremida.
+  ren.shadowMap.needsUpdate = true;
 }

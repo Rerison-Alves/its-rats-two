@@ -27,7 +27,7 @@ let room = null,
   pid = null,
   raw = [0, 0],
   camYaw = 0,
-  camPitch = 0.45,
+   camPitch = 0.3,
   yaw = 0;
 $('name').value = SAVE().name || '';
 const LOCAL = window.RATOS_LOCAL ?? location.hostname == '127.0.0.1',
@@ -115,7 +115,7 @@ onkeydown = onkeyup = (e) => {
   if (v && (key == 'p' || (key == 'escape' && !document.pointerLockElement)) && (started || solo)) pause(!k.p);
   if (v && key == 'c') {
     camYaw = 0;
-    camPitch = 0.45;
+    camPitch = 0.3;
   }
   if (v && key == 'v' && WEB && (started || solo)) window.toggleFly && window.toggleFly();
   held[key] = v;
@@ -130,7 +130,7 @@ $('reset').onclick = () => {
 };
 $('cam').onclick = () => {
   camYaw = 0;
-  camPitch = 0.45;
+  camPitch = 0.3;
 };
 const go = (n) => {
   input.forEach((q) => (q.p = 0));

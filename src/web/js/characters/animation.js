@@ -1,4 +1,17 @@
-function animate(m, i, now, dt, speed, ground, dy, win) {
+function setAnim(u, name, fade = 0.15) {
+  if (!u.mixer || !u.clips[name] || u.cur === name) return;
+  const next = u.actions[name] || (u.actions[name] = u.mixer.clipAction(u.clips[name])),
+    prev = u.cur && u.actions[u.cur],
+    once = name == 'Jump_Start' || name == 'Land';
+  next.reset();
+  next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+  next.clampWhenFinished = once;
+  if (prev) next.crossFadeFrom(prev, fade, false);
+  else next.setEffectiveWeight(1);
+  next.play();
+  u.cur = name;
+}
+function animate(m, i, now, dt, speed, ground, dy, win, state = 0) {
   const u = m.userData,
     t = now / 1000 + i * 1.7,
     name = names[i] || '';
@@ -15,29 +28,47 @@ function animate(m, i, now, dt, speed, ground, dy, win) {
     q.fillText(name, 128, 44);
     u.tx.needsUpdate = true;
   }
+  u.dt = dt;
   if (ground && !u.g) u.sq = -0.3;
   if (!ground && u.g && dy > 0) u.sq = 0.28;
   u.g = ground;
   u.sq *= Math.exp(-9 * dt);
   const run = ground ? Math.min(speed / SPEED, 1) : 0;
   u.walk += dt * 16 * run;
-  const sw = Math.sin(u.walk) * run,
-    breath = Math.sin(t * 2.5) * 0.025 * (1 - run);
-  u.body.scale.set(1 - u.sq * 0.5, 1 + u.sq + breath, 1 - u.sq * 0.5);
-  u.body.position.y = Math.abs(Math.cos(u.walk)) * 0.07 * run + (win ? Math.abs(Math.sin(t * 9)) * 0.4 : 0);
-  u.body.rotation.y = win ? t * 7 : 0;
-  u.body.rotation.z = ground ? -0.18 * run : dy > 0 ? 0.2 : -0.2;
-  u.feet.forEach((f, n) => (f.rotation.z = ground ? sw * (n ? -1 : 1) * 0.9 : -0.7));
-  u.arms.forEach((a, n) => {
-    a.rotation.z = win ? 2.6 : ground ? -sw * (n ? -1 : 1) : 1.8;
-    a.rotation.x = ground ? 0 : (n ? -1 : 1) * 0.5;
-  });
-  u.head.rotation.z = 0.1 * run + breath;
-  u.head.rotation.y = run ? 0 : Math.sin(t * 0.7) * 0.3;
-  u.ears.forEach(
-    (e, n) => (e.rotation.x = Math.sin(u.walk * 2 + n) * 0.15 * run + (t % 4 < 0.2 ? Math.sin(t * 40) * 0.25 : 0)),
-  );
-  u.tail.rotation.y = Math.sin(t * 3 + u.walk) * 0.45;
-  u.tail.rotation.z = ground ? 0 : -0.6;
-  u.eyes.forEach((e) => (e.scale.y = t % 3.2 < 0.12 ? 0.008 : 0.07));
+  if (!u.mixer) return;
+  const loc = u.actions.Locomotion;
+  if (loc) loc.timeScale = Math.max(0.35, run);
+  if (u.clips.Blink) {
+    const b = u.actions.Blink || (u.actions.Blink = u.mixer.clipAction(u.clips.Blink));
+    if (t % 3.2 < 0.12) {
+      if (!u.blinking) {
+        b.reset();
+        b.setLoop(THREE.LoopOnce, 1);
+        b.clampWhenFinished = true;
+        b.play();
+        u.blinking = true;
+      }
+      b.time = t % 3.2;
+    } else if (u.blinking) {
+      b.stop();
+      u.blinking = false;
+    }
+  }
+  let want;
+  if (state == 2) want = 'Drown';
+  else if (state == 1) want = 'Rope_Hang';
+  else if (state == 3) want = 'Gnaw_Tree';
+  else if (state == 4) want = 'Push_Wheel';
+  else if (fly && (solo || window.RATOS_WEB)) want = 'Fly_Hover';
+  else if (win) want = 'Victory';
+  else if (!ground)
+    want =
+      dy > 0 &&
+      (u.cur != 'Jump_Start' || (u.actions.Jump_Start?.time || 0) < u.clips.Jump_Start.duration)
+        ? 'Jump_Start'
+        : 'Fall';
+  else if (u.sq < -0.06) want = 'Land';
+  else want = run > 0.05 ? 'Locomotion' : started || solo ? 'Idle' : 'Lobby_Idle';
+  setAnim(u, want, want == 'Jump_Start' || want == 'Land' ? 0.06 : 0.15);
+  u.mixer.update(dt);
 }

@@ -40,7 +40,7 @@ public class Main extends Activity {
     Iterator<String> it=data.keySet().iterator();String sep="";while(it.hasNext()){String k=it.next();if(now-seen.get(k)>3000){it.remove();continue;}r.append(sep).append("{\"peer\":\""+k+"\",\"presence\":"+data.get(k)+"}");sep=",";}}
    out=r.append("]}").toString().getBytes("UTF-8");type="application/json";}
   else if(path.equals("/who")){out=((isOpen()?"RATOS|"+open:"")+"\n").getBytes("UTF-8");type="text/plain; charset=utf-8";}
-  else{String f=path.equals("/three.js")?"three.js":"index.html";if(f.endsWith("js"))type="application/javascript";
+  else{String f=path.equals("/three.js")?"three.js":path.equals("/MeshoptDecoder.js")?"MeshoptDecoder.js":path.equals("/GLTFLoader.js")?"GLTFLoader.js":path.matches("/(Nino|Lila|Coruja)\\.glb")?path.substring(1):"index.html";if(f.endsWith("js"))type="application/javascript";else if(f.endsWith("glb"))type="model/gltf-binary";
    InputStream a=getAssets().open(f);ByteArrayOutputStream o=new ByteArrayOutputStream();byte[] buf=new byte[8192];int n;while((n=a.read(buf))>0)o.write(buf,0,n);out=o.toByteArray();}
   OutputStream os=new BufferedOutputStream(c.getOutputStream(),65536);os.write(("HTTP/1.1 200 OK\r\nContent-Type: "+type+"\r\n"+(path.equals("/who")?"Access-Control-Allow-Origin: *\r\n":"")+"Cache-Control: no-store\r\nContent-Length: "+out.length+"\r\nConnection: keep-alive\r\n\r\n").getBytes());os.write(out);os.flush();}
  }catch(Exception e){}finally{try{c.close();}catch(Exception e){}}}

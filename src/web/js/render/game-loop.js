@@ -1,3 +1,15 @@
+function owlAnim(q, name, loop = true, fade = 0.12) {
+  if (!q.mixer || !q.clips[name] || q.cur == name) return;
+  const next = q.actions[name] || (q.actions[name] = q.mixer.clipAction(q.clips[name])),
+    prev = q.cur && q.actions[q.cur];
+  next.reset();
+  next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+  next.clampWhenFinished = !loop;
+  if (prev) next.crossFadeFrom(prev, fade, false);
+  else next.setEffectiveWeight(1);
+  next.play();
+  q.cur = name;
+}
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - prev) / 1000, 0.05) || 0.016;
@@ -17,7 +29,7 @@ function frame(now) {
     if (lob) {
       place(m, 3, 0, i ? 4.3 : 1.7);
       m.rotation.y += Math.PI + (i ? -0.3 : 0.3);
-      animate(m, i, now, dt, 0, true, 0, false);
+      animate(m, i, now, dt, 0, true, 0, false, 0);
       return;
     }
     at(x, z, y, want);
@@ -26,7 +38,17 @@ function frame(now) {
     const r = a - TH(x),
       da = Math.atan2(Math.sin(r - m.rotation.y), Math.cos(r - m.rotation.y));
     m.rotation.y += da * (1 - Math.exp(-16 * dt));
-    animate(m, i, now, dt, Math.hypot(m.position.x - o.x, m.position.z - o.z) / dt, !!gr, m.position.y - o.y, v.win);
+    animate(
+      m,
+      i,
+      now,
+      dt,
+      Math.hypot(m.position.x - o.x, m.position.z - o.z) / dt,
+      !!gr,
+      m.position.y - o.y,
+      v.win,
+      st,
+    );
     pose(m, i, st, x, v, now);
     shade[i].position.set(m.position.x, gr ? m.position.y + 0.04 : Math.max(ground(x), 0) + 0.04, m.position.z);
   });
@@ -93,19 +115,72 @@ function frame(now) {
         if (busy) w.rotation.z -= dt * 7;
       });
     });
+    // TODO(Coruja na árvore + partículas): estados de sono/despertar e voo da
+    // coruja GLB; olhos fechados e emissão de Zzz dependem do esqueleto/rig do
+    // GLB atual, e o voo ainda usa a trajetória antiga do tronco. Validar em
+    // celular. Remover este comentário junto com o TODO em scenery.js e effects.js
+    // quando a coruja estiver de fato empoleirada num galho de árvore.
     X.o.forEach((q) => {
-      const watch = S_.o % 4.6 > 3,
-        warn = S_.o % 4.6 > 2.4;
-      q.eyes.forEach((e) => (e.scale.y = watch ? 0.13 : warn ? 0.05 : 0.012));
-      q.owl.rotation.y = watch ? 0 : Math.sin(now / 900) * 0.25 + 0.9;
-      if (S_.c > q.seen && Math.abs(v.P[v.me][0] - q.x) < 9) q.t = 1;
+      const t = now / 1000 + q.phase,
+        cycle = (S_.o + q.phase) % 8.5,
+        watch = cycle > 3.6 && cycle < 6,
+        warn = cycle > 3.1 && cycle <= 3.6,
+        sleeping = !q.flight && q.t <= 0 && q.awake <= 0 && !watch && !warn;
+      q.owl.rotation.y = Math.PI / 2 + (watch ? 0.12 : Math.sin(t * 0.35) * 0.08);
+      if (S_.c > q.seen && Math.abs(v.P[v.me][0] - q.x) < 9) {
+        q.t = 1;
+        q.flight = true;
+        q.awake = 1;
+      }
       q.seen = S_.c;
       q.t = Math.max(0, q.t - dt);
+      q.awake = Math.max(0, q.awake - dt);
       const sw = Math.sin((1 - q.t) * Math.PI) * (q.t > 0 ? 1 : 0);
-      q.owl.position.set(-sw * 4, 3.5 - sw * 2.4, -sw * 4.2);
-      q.wings.forEach(
-        (w, k_) => (w.rotation.z = (k_ ? 1 : -1) * (sw ? Math.abs(Math.sin(now / 60)) * 1.6 : watch ? 0.4 : 0)),
-      );
+      q.owl.position.copy(q.perch).add(want.set(-sw * 4, -sw * 2.4, -sw * 4.2));
+      if (q.mixer) {
+        let clip, loop = true;
+        if (q.t > 0) {
+          const elapsed = 1 - q.t;
+          clip = elapsed < 0.18 ? 'Owl_Takeoff' : q.t > 0.18 ? 'Owl_Swoop' : 'Owl_Return';
+          loop = clip == 'Owl_Swoop';
+        } else if (q.flight) {
+          clip = 'Owl_Land';
+          loop = false;
+          const action = q.actions.Owl_Land;
+          if (action && action.time >= q.clips.Owl_Land.duration) q.flight = false;
+        } else if (q.awake > 0) {
+          clip = 'Owl_Watch';
+        } else if (watch) {
+          clip = 'Owl_Watch';
+          if (q.cur != 'Owl_Watch') {
+            q.alertFx = 1;
+            fx(q.owl.position, 0, false, true);
+          }
+        } else if (warn) {
+          clip = 'Owl_Alert';
+          loop = false;
+        } else clip = 'Owl_Idle';
+        owlAnim(q, clip, loop, clip == 'Owl_Idle' || clip == 'Owl_Watch' ? 0.18 : 0.08);
+        if (!sleeping && clip != 'Owl_Watch' && clip != 'Owl_Alert' && now >= (q.blinkAt || 0)) {
+          const blink = q.actions.Owl_Blink || (q.actions.Owl_Blink = q.mixer.clipAction(q.clips.Owl_Blink));
+          blink.reset();
+          blink.setLoop(THREE.LoopOnce, 1);
+          blink.clampWhenFinished = true;
+          blink.play();
+          q.blinkAt = now + 3200;
+        }
+        q.mixer.update(dt);
+        if (sleeping) {
+          const eyes = q.model.getObjectByName('eye_L'),
+            right = q.model.getObjectByName('eye_R');
+          if (eyes) eyes.scale.setScalar(0.05);
+          if (right) right.scale.setScalar(0.05);
+          if (now >= (q.zzz || 0)) {
+            owlZ(q, now);
+            q.zzz = now + 1400;
+          }
+        }
+      }
     });
   }
   snd(v, now);
@@ -149,9 +224,9 @@ function frame(now) {
   } else {
     const tg = TH(x) + camYaw;
     yaw += Math.atan2(Math.sin(tg - yaw), Math.cos(tg - yaw)) * k2;
-    const dist = 6.2,
+    const dist = 4.5,
       c = Math.cos(camPitch) * dist,
-      dy = Math.sin(camPitch) * dist + 0.6,
+      dy = Math.sin(camPitch) * dist + 0.25,
       t = TH(x),
       ca = Math.cos(yaw - t),
       sa = Math.sin(yaw - t),
@@ -188,7 +263,7 @@ function frame(now) {
         cam.position.z += wm * side * (0.5 - d);
       }
     }
-    look.lerp(want.set(p.x + Math.cos(yaw) * 1.5, hh + 0.7, p.z + Math.sin(yaw) * 1.5), k2);
+    look.lerp(want.set(p.x + Math.cos(yaw) * 1.5, hh + 0.8, p.z + Math.sin(yaw) * 1.5), k2);
   }
   cam.lookAt(look);
   sun.position.set(p.x + 8, hh + 14, p.z - 7);
@@ -209,7 +284,12 @@ function frame(now) {
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i];
     f.t += dt;
-    if (f.drop) {
+    if (f.alert) {
+      f.m.position.x += f.vx * dt;
+      f.m.position.z += f.vz * dt;
+      f.m.position.y += f.vy * dt;
+      f.m.scale.setScalar(0.12 + f.t * 0.85);
+    } else if (f.drop) {
       f.vy -= 12 * dt;
       f.m.position.x += f.vx * dt;
       f.m.position.z += f.vz * dt;
@@ -223,6 +303,7 @@ function frame(now) {
       FX.splice(i, 1);
     }
   }
+  fxStep(dt);
   v.I.forEach(([ix, iy, iz, hd], i) => {
     const w = hd < 0 && iy < -0.35;
     if (w && !wetI[i]) {

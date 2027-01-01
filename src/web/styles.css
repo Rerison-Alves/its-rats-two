@@ -89,6 +89,9 @@ button.on {
   padding: 5px 10px;
   font-size: 12px;
 }
+#character {
+  white-space: nowrap;
+}
 #pad {
   position: fixed;
   left: 18px;

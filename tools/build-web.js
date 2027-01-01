@@ -15,4 +15,8 @@ new (require('vm').Script)(game); // falha cedo se houver erro de sintaxe
 fs.mkdirSync(path.join(root, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(root, 'dist/index.html'), html);
 fs.copyFileSync(path.join(web, 'vendor/three.min.js'), path.join(root, 'dist/three.js'));
+fs.copyFileSync(path.join(web, 'vendor/MeshoptDecoder.js'), path.join(root, 'dist/MeshoptDecoder.js'));
+fs.copyFileSync(path.join(web, 'vendor/GLTFLoader.js'), path.join(root, 'dist/GLTFLoader.js'));
+for (const m of ['Nino.glb', 'Lila.glb', 'Coruja.glb'])
+  fs.copyFileSync(path.join(web, 'models', m), path.join(root, 'dist', m));
 console.log('dist/index.html gerado');

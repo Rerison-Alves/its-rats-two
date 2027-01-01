@@ -3,6 +3,7 @@ const http = require('http'),
   fs = require('fs'),
   path = require('path');
 const root = path.join(__dirname, '..', 'dist'),
+  src = path.join(__dirname, '..', 'src', 'web'),
   port = +(process.env.PORT || 3000);
 const data = new Map();
 const send = (res, code, body, type = 'text/plain; charset=utf-8') => {
@@ -36,12 +37,50 @@ http
       res.end('');
       return;
     }
-    const file = p == '/three.js' ? 'three.js' : p == '/' || p == '/index.html' ? 'index.html' : null;
+    const file =
+      p == '/three.js'
+        ? 'three.js'
+        : p == '/MeshoptDecoder.js'
+          ? 'MeshoptDecoder.js'
+        : p == '/GLTFLoader.js'
+          ? 'GLTFLoader.js'
+          : /^\/(Nino|Lila|Coruja)\.glb$/.test(p)
+            ? p.slice(1)
+            : p == '/' || p == '/index.html'
+              ? 'index.html'
+              : null;
     if (!file) return send(res, 404, 'Não encontrado');
     fs.readFile(path.join(root, file), (e, buf) =>
       e
         ? send(res, 404, 'Rode npm run build primeiro')
-        : send(res, 200, buf, file.endsWith('.js') ? 'application/javascript; charset=utf-8' : 'text/html; charset=utf-8'),
+        : send(
+            res,
+            200,
+            buf,
+            file.endsWith('.js')
+              ? 'application/javascript; charset=utf-8'
+              : file.endsWith('.glb')
+                ? 'model/gltf-binary'
+                : 'text/html; charset=utf-8',
+          ),
     );
   })
   .listen(port, '127.0.0.1', () => console.log(`Its Rats Two no navegador: http://localhost:${port} (Ctrl+C para sair)`));
+let building = false,
+  pending = false;
+const rebuild = () => {
+  if (building) return (pending = true);
+  building = true;
+  require('child_process').execFile(process.execPath, [path.join(__dirname, 'build-web.js')], (error) => {
+    building = false;
+    if (error) console.error('Build falhou:', error.message);
+    else console.log('Reconstruído:', new Date().toLocaleTimeString());
+    if (pending) {
+      pending = false;
+      rebuild();
+    }
+  });
+};
+fs.watch(src, { recursive: true }, (event, file) => {
+  if (file && /\.(js|html|css|json|glb)$/.test(file)) rebuild();
+});
