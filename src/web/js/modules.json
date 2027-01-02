@@ -12,6 +12,7 @@
   "world/materials.js",
   "world/path.js",
   "world/trees.js",
+  "world/owl.js",
   "world/scenery.js",
   "render/effects.js",
   "audio/audio.js",

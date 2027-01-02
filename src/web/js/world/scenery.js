@@ -185,6 +185,8 @@ function build(n) {
         tree(0, ground_(xx, z), 0, 0.7 + rnd() * 0.5);
         const o = level.children[level.children.length - 1];
         at(xx, z, o.position.y, o.position);
+        // janela livre na frente da coruja; tira depois de sortear para não mudar o resto do cenário
+        if (s > 0 && dd < base + 3 && l.ow.some((a) => xx > a - 3 && xx < a + 12)) level.remove(o);
       }
 
       const rz = 3 + s * (inAl ? 7.8 : 3.4 + rnd() * 1.5),
@@ -326,6 +328,7 @@ function build(n) {
     return q;
   });
   // árvores para roer, rodas com portão de raízes, coruja
+  X?.o.forEach((q) => q.model && disposeMouseModel(q.model));
   X = {
     t: l.gt.map((g_) => {
       const o = node(g_.x, 0, 3),
@@ -357,80 +360,7 @@ function build(n) {
       for (const z of [-3.5, 3.5]) mesh(gate, cyl, stone, 0, 2, z, 0.4, 4, 0.4);
       return { wheels, bars };
     }),
-    // TODO(Coruja na árvore + partículas): objetivo era colocar a coruja GLB
-    // empoleirada em um galho visível de uma árvore do jogo, com partículas Zzz
-    // enquanto dorme e efeitos ao abrir os olhos. Limitações atuais: a coruja
-    // ainda está no topo do tronco reto (não em galho de árvore), o posicionamento
-    // e a visibilidade dependem de ajustes manuais de escala/rotação/culling, e
-    // as partículas/efeitos não foram validados em celular real. Quando isso for
-    // corrigido, remover este comentário e os TODOs relacionados em game-loop.js
-    // e effects.js.
-    o: l.ow.map((a_, index) => {
-      const x = a_ + 6,
-        z = 7.6,
-        o = node(x, 0, z);
-      mesh(o, cyl, bark, 0, 1.5, 0, 0.3, 3, 0.3);
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.12, 10), bark);
-      top.position.y = 3;
-      o.add(top);
-      const perch = new THREE.Vector3(0, 3.08, 0);
-      const owl = new THREE.Group();
-      owl.position.copy(perch);
-      o.add(owl);
-      const q = {
-        o,
-        owl,
-        perch,
-        x,
-        t: 0,
-        seen: 0,
-        mixer: null,
-        clips: {},
-        actions: {},
-        cur: '',
-        flight: false,
-        zzz: 0,
-        awake: 0,
-        phase: index * 1.7,
-      };
-      if (THREE.GLTFLoader)
-        createGLTFLoader().load(
-          '/Coruja.glb',
-          (gltf) => {
-            if (!owl.parent) {
-              disposeMouseModel(gltf.scene);
-              return;
-            }
-            const model = gltf.scene;
-            model.scale.setScalar(2.8);
-            model.traverse((part) => {
-              if (part.isMesh) {
-                part.castShadow = true;
-                part.receiveShadow = true;
-                part.frustumCulled = false;
-                const material = part.material;
-                if (material.map) material.map.encoding = THREE.LinearEncoding;
-                material.metalnessMap = null;
-                material.roughnessMap = null;
-                material.normalMap = null;
-                material.metalness = 0;
-                material.roughness = 0.9;
-                material.emissiveMap = material.map;
-                material.emissive.setRGB(0.3, 0.24, 0.16);
-                material.emissiveIntensity = 0.55;
-                material.needsUpdate = true;
-              }
-            });
-            owl.add(model);
-            q.model = model;
-            q.mixer = new THREE.AnimationMixer(model);
-            for (const clip of gltf.animations) q.clips[clip.name] = clip;
-          },
-          undefined,
-          (error) => console.error('Falha ao carregar Coruja.glb', error),
-        );
-      return q;
-    }),
+    o: l.ow.map((a_, index) => createOwl(a_, index, ground_)),
   };
   {
     const pts = [];

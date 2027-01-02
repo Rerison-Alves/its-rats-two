@@ -1,15 +1,5 @@
-function owlAnim(q, name, loop = true, fade = 0.12) {
-  if (!q.mixer || !q.clips[name] || q.cur == name) return;
-  const next = q.actions[name] || (q.actions[name] = q.mixer.clipAction(q.clips[name])),
-    prev = q.cur && q.actions[q.cur];
-  next.reset();
-  next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
-  next.clampWhenFinished = !loop;
-  if (prev) next.crossFadeFrom(prev, fade, false);
-  else next.setEffectiveWeight(1);
-  next.play();
-  q.cur = name;
-}
+const camHold = new THREE.Vector3();
+let camHeld = false; // no quadro anterior a câmera estava parada por causa da coruja
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min((now - prev) / 1000, 0.05) || 0.016;
@@ -47,7 +37,7 @@ function frame(now) {
       !!gr,
       m.position.y - o.y,
       v.win,
-      st,
+      owlHolds(v.ST, i) ? 1 : st, // nas garras: pendurado
     );
     pose(m, i, st, x, v, now);
     shade[i].position.set(m.position.x, gr ? m.position.y + 0.04 : Math.max(ground(x), 0) + 0.04, m.position.z);
@@ -115,73 +105,7 @@ function frame(now) {
         if (busy) w.rotation.z -= dt * 7;
       });
     });
-    // TODO(Coruja na árvore + partículas): estados de sono/despertar e voo da
-    // coruja GLB; olhos fechados e emissão de Zzz dependem do esqueleto/rig do
-    // GLB atual, e o voo ainda usa a trajetória antiga do tronco. Validar em
-    // celular. Remover este comentário junto com o TODO em scenery.js e effects.js
-    // quando a coruja estiver de fato empoleirada num galho de árvore.
-    X.o.forEach((q) => {
-      const t = now / 1000 + q.phase,
-        cycle = (S_.o + q.phase) % 8.5,
-        watch = cycle > 3.6 && cycle < 6,
-        warn = cycle > 3.1 && cycle <= 3.6,
-        sleeping = !q.flight && q.t <= 0 && q.awake <= 0 && !watch && !warn;
-      q.owl.rotation.y = Math.PI / 2 + (watch ? 0.12 : Math.sin(t * 0.35) * 0.08);
-      if (S_.c > q.seen && Math.abs(v.P[v.me][0] - q.x) < 9) {
-        q.t = 1;
-        q.flight = true;
-        q.awake = 1;
-      }
-      q.seen = S_.c;
-      q.t = Math.max(0, q.t - dt);
-      q.awake = Math.max(0, q.awake - dt);
-      const sw = Math.sin((1 - q.t) * Math.PI) * (q.t > 0 ? 1 : 0);
-      q.owl.position.copy(q.perch).add(want.set(-sw * 4, -sw * 2.4, -sw * 4.2));
-      if (q.mixer) {
-        let clip, loop = true;
-        if (q.t > 0) {
-          const elapsed = 1 - q.t;
-          clip = elapsed < 0.18 ? 'Owl_Takeoff' : q.t > 0.18 ? 'Owl_Swoop' : 'Owl_Return';
-          loop = clip == 'Owl_Swoop';
-        } else if (q.flight) {
-          clip = 'Owl_Land';
-          loop = false;
-          const action = q.actions.Owl_Land;
-          if (action && action.time >= q.clips.Owl_Land.duration) q.flight = false;
-        } else if (q.awake > 0) {
-          clip = 'Owl_Watch';
-        } else if (watch) {
-          clip = 'Owl_Watch';
-          if (q.cur != 'Owl_Watch') {
-            q.alertFx = 1;
-            fx(q.owl.position, 0, false, true);
-          }
-        } else if (warn) {
-          clip = 'Owl_Alert';
-          loop = false;
-        } else clip = 'Owl_Idle';
-        owlAnim(q, clip, loop, clip == 'Owl_Idle' || clip == 'Owl_Watch' ? 0.18 : 0.08);
-        if (!sleeping && clip != 'Owl_Watch' && clip != 'Owl_Alert' && now >= (q.blinkAt || 0)) {
-          const blink = q.actions.Owl_Blink || (q.actions.Owl_Blink = q.mixer.clipAction(q.clips.Owl_Blink));
-          blink.reset();
-          blink.setLoop(THREE.LoopOnce, 1);
-          blink.clampWhenFinished = true;
-          blink.play();
-          q.blinkAt = now + 3200;
-        }
-        q.mixer.update(dt);
-        if (sleeping) {
-          const eyes = q.model.getObjectByName('eye_L'),
-            right = q.model.getObjectByName('eye_R');
-          if (eyes) eyes.scale.setScalar(0.05);
-          if (right) right.scale.setScalar(0.05);
-          if (now >= (q.zzz || 0)) {
-            owlZ(q, now);
-            q.zzz = now + 1400;
-          }
-        }
-      }
-    });
+    X.o.forEach((q) => stepOwl(q, v, S_, dt, now));
   }
   snd(v, now);
   nuts.forEach((o, i) => {
@@ -211,11 +135,18 @@ function frame(now) {
     ropeM.scale.y = n;
     ropeM.quaternion.setFromUnitVectors(up, d.divideScalar(n));
   }
-  const p = lob ? at(3, 3, 0, tmp) : mice[v.me].position,
+  // preso pela coruja: a câmera fica onde ele foi pego e o vê sumir
+  const held = !lob && owlHolds(v.ST, v.me),
+    p = lob
+      ? at(3, 3, 0, tmp)
+      : held
+        ? at(v.P[v.me][0], v.P[v.me][2], v.P[v.me][1], camHold)
+        : mice[v.me].position,
     x = v.P[v.me][0],
     z = v.P[v.me][2],
     hh = Math.max(p.y, 0),
-    k2 = 1 - Math.exp(-8 * dt);
+    k2 = camHeld && !held ? 1 : 1 - Math.exp(-8 * dt); // reapareceu: corta direto para trás dele
+  camHeld = held;
   if (lob) {
     yaw = TH(3);
     const off = $('lobby').hidden ? -1.6 : 0;
@@ -284,12 +215,7 @@ function frame(now) {
   for (let i = FX.length - 1; i >= 0; i--) {
     const f = FX[i];
     f.t += dt;
-    if (f.alert) {
-      f.m.position.x += f.vx * dt;
-      f.m.position.z += f.vz * dt;
-      f.m.position.y += f.vy * dt;
-      f.m.scale.setScalar(0.12 + f.t * 0.85);
-    } else if (f.drop) {
+if (f.drop) {
       f.vy -= 12 * dt;
       f.m.position.x += f.vx * dt;
       f.m.position.z += f.vz * dt;
@@ -326,8 +252,9 @@ function frame(now) {
     b.style.left = ((tmp.x + 1) * innerWidth) / 2 + 'px';
     b.style.top = ((1 - tmp.y) * innerHeight) / 2 + 'px';
   };
-  tag('pick', on && near >= 0 && items[near], items[near]?.position || p, 0.9);
-  tag('drop', on && near < 0 && hold, mice[v.me].position, 1.8);
+  tag('pick', on && !held && near >= 0 && items[near], items[near]?.position || p, 0.9);
+  tag('drop', on && !held && near < 0 && hold, mice[v.me].position, 1.8);
+  owlHud(v, lob);
   OPT();
   GX.draw(now);
 }

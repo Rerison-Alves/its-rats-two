@@ -107,14 +107,15 @@ function snd(v, now) {
     if (v.ST.g.some((g_, i) => g_ > (old['g' + i] || 0)) && Math.random() < 0.15)
       tone(120 + Math.random() * 60, 0.08, 'square', 0.05, 80);
     v.ST.g.forEach((g_, i) => (old['g' + i] = g_));
-    const w = v.ST.o % 4.6 > 3;
+    const w = v.ST.o % OWL_CYCLE > OWL_WATCH - OWL_WARN;
     if (w && !old.ow && LV[v.cur].ow.some((a_) => Math.abs(v.P[v.me][0] - a_ - 6) < 10)) {
       tone(330, 0.35, 'sine', 0.16, 300);
       tone(300, 0.6, 'sine', 0.16, 270, T + 0.45);
     }
     old.ow = w;
-    if (v.ST.c > (old.c || 0)) tone(800, 0.5, 'sawtooth', 0.1, 200);
-    old.c = v.ST.c;
+    const caught = v.ST.cap.filter(Boolean).length;
+    if (caught > (old.c || 0)) tone(800, 0.5, 'sawtooth', 0.1, 200);
+    old.c = caught;
   }
   if (v.win && !old.w)
     [0, 4, 7, 12].forEach((n_, k_) => tone(523 * 2 ** (n_ / 12), 0.35, 'triangle', 0.12, 0, T + k_ * 0.13));

@@ -103,13 +103,16 @@ function tick() {
       if (myK >= 0 && !st.win && !st.pz) {
         const cmd = { f: k.f, s: k.s, up: k.up, h: k.h, jq: k.j > seenJ };
         const go = () => (fly && window.RATOS_WEB ? flyStep(p, cmd, dt / 2) : move(p, me, cmd, dt / 2));
-        go();
-        go();
-        input[me].h = k.h;
-        input[1 - me].h = st.h;
-        const keep = [o.x, o.y, o.z];
-        rope(dt);
-        [o.x, o.y, o.z] = keep;
+        if (owlHolds(ST, me)) owlPin();
+        else {
+          go();
+          go();
+          input[me].h = k.h;
+          input[1 - me].h = st.h;
+          const keep = [o.x, o.y, o.z];
+          rope(dt);
+          [o.x, o.y, o.z] = keep;
+        }
       }
       const oi = { ub: U, ua: U, m2: M, g: S }[p.on];
       room.presence({

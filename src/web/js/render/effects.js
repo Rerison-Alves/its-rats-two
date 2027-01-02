@@ -1,39 +1,31 @@
 const FX = [],
   ringG = new THREE.RingGeometry(0.8, 1, 24);
 ringG.rotateX(-Math.PI / 2);
-function fx(x, z, drops, alert = false) {
-  const atPos = x && x.isVector3 ? x : at(x, z, -0.3);
-  const count = alert ? 10 : drops ? 14 : 1;
+function fx(x, z, drops) {
+  const count = drops ? 14 : 1;
   for (let i = 0; i < count; i++) {
     const m = new THREE.Mesh(
-      drops && !alert ? ball : ringG,
+      drops ? ball : ringG,
       new THREE.MeshBasicMaterial({
-        color: alert ? (i % 2 ? 0xffe066 : 0xff8c3a) : 0xe6fbff,
+        color: 0xe6fbff,
         transparent: true,
         side: 2,
         depthTest: false,
       }),
     );
-    m.position.copy(atPos);
-    if (alert) m.position.y += 0.35;
-    m.scale.setScalar(alert ? 0.12 : 0.2);
+    m.position.copy(at(x, z, -0.3));
+    m.scale.setScalar(0.2);
     sc.add(m);
     FX.push({
       m,
       t: 0,
       drop: !!drops,
-      alert,
-      vx: alert ? Math.cos((i * 6.2832) / count) * 2.1 : Math.cos(i * 0.45) * 1.4,
-      vz: alert ? Math.sin((i * 6.2832) / count) * 2.1 : Math.sin(i * 0.45) * 1.4,
-      vy: alert ? 1.6 + (i % 3) * 0.5 : 2.5 + (i % 3),
+      vx: Math.cos(i * 0.45) * 1.4,
+      vz: Math.sin(i * 0.45) * 1.4,
+      vy: 2.5 + (i % 3),
     });
   }
 }
-// TODO(Coruja na árvore + partículas): partículas Zzz do sono e anéis de
-// despertar da coruja; posição/visibilidade ainda dependem do poleiro atual
-// (topo do tronco, não galho de árvore) e não foram testadas em celular real.
-// Remover este comentário junto com os TODOs em scenery.js e game-loop.js quando
-// a coruja e suas partículas estiverem finalizadas.
 const zzzSprite = (() => {
   const c = document.createElement('canvas');
   c.width = 128;
@@ -51,14 +43,13 @@ const zzzSprite = (() => {
   return () => new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
 })();
 const ZZZ = [];
-function owlZ(q, now) {
+function owlZ(q) {
   const s = zzzSprite();
-  s.position.copy(q.owl.position);
-  s.position.x += 0.35;
-  s.position.y += 1.1;
-  s.scale.setScalar(0.28);
+  q.owl.getWorldPosition(s.position); // o sprite vive na cena: precisa da posição no mundo
+  s.position.y += 1.35;
+  s.scale.setScalar(0.42);
   sc.add(s);
-  ZZZ.push({ s, t: 0, drift: Math.sin(now / 500) * 0.35 });
+  ZZZ.push({ s, t: 0, drift: Math.sin(s.position.x + ZZZ.length) * 0.3 });
 }
 function fxStep(dt) {
   for (let i = ZZZ.length - 1; i >= 0; i--) {
@@ -66,7 +57,7 @@ function fxStep(dt) {
     z.t += dt;
     z.s.position.y += dt * 0.65;
     z.s.position.x += z.drift * dt;
-    z.s.scale.setScalar(0.28 + z.t * 0.12);
+    z.s.scale.setScalar(0.42 + z.t * 0.16);
     z.s.material.opacity = Math.min(1, z.t * 4) * Math.max(0, 1 - z.t / 1.8);
     if (z.t > 1.8) {
       sc.remove(z.s);

@@ -34,6 +34,8 @@ A física é "reta": `x` avança pela trilha, `z` é a lateral (normalmente 0 a 
 ## Fases e desafios
 Cada fase é uma sequência de letras em `levels/levels.js`: `T` tronco-ponte, `H` tronco-degrau, `E` escadinha, `P` polia, `C` catapulta, `R` içar pela corda, `V` vitórias-régias, `F` ponte podre, `W` ventania, `G` roer árvore, `D` roda e portão, `O` coruja.
 
+**Coruja** (`world/owl.js`; regras em `owlStep`, `gameplay/physics.js`): enquanto vigia, quem se mexe enche a barra de alerta sobre ela (pedido do dono, exceção a "sem dicas na tela"). Cheia, ela leva o ratinho (`ST.cap`), que fica sem controle até reaparecer antes da zona. Tempos nas constantes `OWL_*`.
+
 ## Gráficos
 - Painel ⚙ com 11 efeitos e presets Baixo, Médio (padrão), Alto e Ultra.
 - Árvores: `createTree(options)` em `world/trees.js` (`style`: `willow`, `bonsai`, `beam`), com três níveis de LOD e instanciamento.
@@ -57,6 +59,7 @@ Cada fase é uma sequência de letras em `levels/levels.js`: `T` tronco-ponte, `
 - Menu com Continuar, Novo jogo e Entrar em uma sala (sem escolha de fase). Sem botão de tela cheia.
 
 ## Pendências conhecidas
+- A coruja (`world/owl.js`) foi conferida só em navegador sem GPU; falta validar visual e FPS em celular real.
 - Ele pediu 50 desafios todos diferentes; hoje são 12 mecânicas, que se repetem entre fases.
 - A correção das listras de oclusão no MediaTek não foi confirmada em aparelho.
 - A v18 não foi testada em celular real (FPS, LOD, modo voar, lag).

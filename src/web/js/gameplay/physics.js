@@ -2,6 +2,61 @@ const zr = (x) => {
   const q = LV[cur].al.find((q) => x > q[0] + 0.3 && x < q[1] - 0.3);
   return q ? (q[2] ? [0.4, 10] : [-4, 5.6]) : [0.4, 5.6];
 };
+// coruja (física e animação usam os mesmos tempos): dorme, abre os olhos e vigia
+const OWL_IDLE = 2, // Owl_Idle: olhos fechados, cabeceada
+  OWL_WATCH_DUR = 5, // Owl_Watch: olhos abertos, viradas de cabeça
+  OWL_CYCLE = OWL_IDLE + OWL_WATCH_DUR,
+  OWL_WATCH = OWL_IDLE, // a partir daqui ela percebe quem se mexer
+  OWL_WARN = 0.35; // os olhos abrem este tempo antes
+  OWL_SPOT = 0.7, // segundos se mexendo à vista até a barra encher e vir o bote
+  OWL_CALM = 3.5, // segundos para a barra cheia esvaziar
+  OWL_GRAB = 0.55, // bote: do galho até o ratinho
+  OWL_GONE = 2.8, // ela já sumiu com ele: o ratinho reaparece
+  OWL_BACK = 4.4; // a coruja está de volta no galho
+// o ratinho i está nas garras de alguma coruja?
+const owlHolds = (st, i) => !!st?.cap.some((c) => c && c.t < OWL_GONE && c.i === i);
+// alerta e captura; um item de al/cap por coruja da fase
+function owlStep(dt) {
+  const watch = ST.o % OWL_CYCLE > OWL_WATCH;
+  L.ow.forEach((a, j) => {
+    let c = ST.cap[j];
+    if (c) {
+      const held = c.t < OWL_GONE;
+      c.t += dt;
+      if (held && c.t >= OWL_GONE) {
+        const p = P[c.i];
+        p.x = a + 1;
+        p.y = 1.6;
+        p.z = 3;
+        p.vy = 0;
+      }
+      if (c.t >= OWL_BACK) ST.cap[j] = null;
+      return;
+    }
+    const seen = watch
+      ? P.findIndex(
+          (p, i) => p.x > a + 2 && p.x < a + 10 && (Math.abs(input[i].f) + Math.abs(input[i].s) > 0.1 || !p.g),
+        )
+      : -1;
+    ST.al[j] = Math.max(0, Math.min(1, ST.al[j] + (seen >= 0 ? dt / OWL_SPOT : -dt / OWL_CALM)));
+    if (seen >= 0 && ST.al[j] >= 1) {
+      const p = P[seen];
+      ST.cap[j] = { i: seen, t: 0, p: [p.x, p.y, p.z] };
+      ST.al[j] = 0;
+      tie = 0; // a corda arrebenta: senão o parceiro seria arrastado junto
+    }
+  });
+}
+// quem está preso fica onde foi pego (o voo é só desenho)
+function owlPin() {
+  ST.cap.forEach((c) => {
+    if (!c || c.t >= OWL_GONE) return;
+    const p = P[c.i];
+    [p.x, p.y, p.z] = c.p;
+    p.vy = p.dr = 0;
+    p.g = false;
+  });
+}
 let ST,
   fly = 0,
   remote = -1,
@@ -50,7 +105,7 @@ function load(n) {
   U = (L.u || []).map((x) => ({ x, a: 2.1 }));
   S = L.g.map((x) => ({ x, t: 0 }));
   M = L.m.map(([x, h, f, z]) => ({ x, h, f, z: z ?? 3, y: 0, t: 0 }));
-  ST = { t: L.gt.map(() => [0, 0]), g: L.gw.map(() => 0), o: 0, c: 0 };
+  ST = { t: L.gt.map(() => [0, 0]), g: L.gw.map(() => 0), o: 0, al: L.ow.map(() => 0), cap: L.ow.map(() => null) };
   tie = 0;
   len = 4.5;
   done = false;
@@ -279,6 +334,10 @@ function step(dt) {
   }
   P.forEach((p, i) => {
     const k = input[i];
+    if (owlHolds(ST, i)) {
+      k.aq = k.tq = k.cq = k.jq = false;
+      return;
+    }
     if (k.aq) action(i);
     if (k.tq) toss(i);
     if (k.cq) {
@@ -398,17 +457,8 @@ function step(dt) {
     ST.g[k] = lim(ST.g[k] + (n.length ? 0.9 : -0.55) * dt);
   });
   ST.o += dt;
-  if (ST.o % 4.6 > 3.4)
-    L.ow.forEach((a) =>
-      P.forEach((p, i) => {
-        if (p.x > a + 2 && p.x < a + 10 && (Math.abs(input[i].f) + Math.abs(input[i].s) > 0.1 || !p.g)) {
-          p.x = a + 1;
-          p.y = 1.6;
-          p.vy = 0;
-          ST.c++;
-        }
-      }),
-    );
+  owlStep(dt);
+  owlPin();
   L.no.forEach(([x, z], i) => {
     if (P.some((p) => Math.hypot(p.x - x, p.z - z) < 0.8)) got[i] = 1;
   });
